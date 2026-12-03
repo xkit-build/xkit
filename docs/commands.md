@@ -12,6 +12,7 @@
 | `xkit clean [<script>]`, `clean --cache`                                                                                                    | Removes the build directories xkit wrote, `--cache` also the downloads.   |
 | `xkit config [<setting> [<value>]]`, `config --unset <setting>`                                                                             | Shows the settings, shows one, sets one or removes one.                   |
 | `xkit plugins`                                                                                                                              | Lists the official plugins and their templates.                           |
+| `xkit self install`, `self update`, `self uninstall`                                                                                        | Installs, updates and removes xkit itself, see [self](#self).             |
 | `xkit --help`                                                                                                                               | Shows the commands.                                                       |
 | `xkit --version`                                                                                                                            | Shows the version of xkit.                                                |
 | `xkit <command> --help`, `help <command>`                                                                                                   | Shows the usage of a command and what its arguments may be.               |
@@ -152,6 +153,22 @@ The first build writes `project.lock` next to the script, like `Cargo.lock`. Kee
 - `--refresh` writes it again: with the newest SNAPSHOT builds, the newest plugin release of the same major version, and the files of a repository that changed them.
 - A script that downloads nothing gets no lock.
 
+## self
+
+xkit installs, updates and removes itself. The install scripts on [xkit.build](https://xkit.build) download the release for the system, check it against the `SHA256SUMS` of the release and call `xkit self install`.
+
+| Command                                                        | What it does                                                                                                                                                                      |
+|----------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `xkit self install [--dir <dir>] [--no-modify-path] [--force]` | Copies the running xkit into `~/.local/bin`, or `--dir`, `$XKIT_INSTALL_DIR`, `$XDG_BIN_HOME`, and puts that directory on the `PATH`. `--force` also replaces a newer xkit there. |
+| `xkit self update [--version <version>] [--check]`             | Replaces xkit with the newest release, or the one `--version` names, an older one too. `--check` only says whether there is a newer one.                                          |
+| `xkit self uninstall [--all]`                                  | Removes xkit and what `install` wrote into the profiles, `--all` also the downloads, the caches and the settings.                                                                 |
+
+- The `PATH` gets a line in `~/.profile`, and in `~/.bashrc`, `~/.zshenv` and `conf.d/xkit.fish` for the shells there are. On Windows the directory goes into the `Path` of the user. `uninstall` takes back what `install` did, noted in `install.json` next to the settings.
+- Every release has a `manifest.json` with the archive of every system and its SHA-256. `update` checks the download against it, and the new xkit has to start and print its version before it takes the place of the old one.
+- Once a day xkit looks for a newer release in the background and says so with the next command: never in CI, without a terminal or for a copy of a package manager. `update_check = never` or `XKIT_NO_UPDATE_CHECK=1` turn it off.
+- A copy of a package manager, like Homebrew or Nix, is updated and removed by it.
+- `XKIT_RELEASES` takes the releases from a mirror laid out like `https://github.com/xkit-build/xkit/releases`, the install scripts too. `XKIT_VERSION` makes them install that release.
+
 ## config and settings
 
 The settings are in the file `settings` next to the downloads, one `name = value` per line.
@@ -160,6 +177,7 @@ The settings are in the file `settings` next to the downloads, one `name = value
 |-------------------|-----------------------------------------------------------------------------------------------------------------------|
 | `domain`          | Your domain, like `mvmo.dev`: the packages of new modules start with it                                               |
 | `remember_domain` | `never`: `new` and `add` do not offer to remember the domain                                                          |
+| `update_check`    | `never`: no line about a newer release of xkit, see [self](#self)                                                     |
 | `mirror.<URL>`    | Another URL for tools whose URL starts with `<URL>`, see [plugins.md](plugins.md#mirrors)                             |
 | `runner.<target>` | What starts the programs of a target this machine does not run itself, see [cpp.md](cpp.md#programs-of-other-targets) |
 

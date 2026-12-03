@@ -1,5 +1,7 @@
 # A tag v<version> builds xkit for every platform and publishes the archives as the release
-# of that tag, with their SHA-256. The version of the tag has to be the one in Cargo.toml.
+# of that tag, with their SHA-256, the manifest.json `xkit self update` reads and the install
+# scripts. The version of the tag has to be the one in Cargo.toml, a tag with - like
+# v0.2.0-rc.1 is a pre-release, which releases/latest/ leaves out.
 name: release
 
 on:
@@ -75,13 +77,61 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     steps:
+      # the whole history: the changes since the tag before go into the manifest
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          path: source
+
       - uses: actions/download-artifact@v4
         with:
           merge-multiple: true
+          path: dist
+
+      # schema 1: the version, the day, the feat and fix commits since the release before, and
+      # for every target its archive with SHA-256 and size. Never change what is there, xkits out
+      # there read it: only add fields, or raise the schema.
+      - name: Manifest
+        working-directory: dist
+        run: |
+          previous=$(git -C ../source describe --tags --abbrev=0 --match 'v*' "$GITHUB_REF_NAME^" 2>/dev/null || true)
+          if [ -n "$previous" ]; then
+            git -C ../source log --format=%s "$previous..$GITHUB_REF_NAME" | grep -E '^(feat|fix)(\(.*\))?!?:' > changes.txt || true
+          else
+            : > changes.txt
+          fi
+          python3 - <<'PYTHON'
+          import datetime, hashlib, json, os, pathlib
+
+          targets = {}
+          for archive in sorted(pathlib.Path(".").glob("xkit-*")):
+              target = archive.name.removeprefix("xkit-").removesuffix(".tar.gz").removesuffix(".zip")
+              targets[target] = {
+                  "archive": archive.name,
+                  "sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
+                  "size": archive.stat().st_size,
+              }
+
+          manifest = {
+              "schema": 1,
+              "version": os.environ["GITHUB_REF_NAME"].removeprefix("v"),
+              "date": datetime.datetime.now(datetime.timezone.utc).date().isoformat(),
+              "changes": pathlib.Path("changes.txt").read_text().splitlines(),
+              "targets": targets,
+          }
+          pathlib.Path("manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          PYTHON
+          rm changes.txt
+          cat manifest.json
 
       - name: Release
+        working-directory: dist
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          cp ../source/install/install.sh ../source/install/install.ps1 .
           sha256sum xkit-* > SHA256SUMS
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes xkit-* SHA256SUMS
+          prerelease=""
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then prerelease="--prerelease"; fi
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag $prerelease \
+            xkit-* SHA256SUMS manifest.json install.sh install.ps1
