@@ -32,6 +32,50 @@ jobs:
           cargo build --release --locked
           cargo test --release --locked
 
+      # the install scripts against a release of this build, served on this machine: install puts xkit
+      # on the PATH, update reads the manifest, uninstall takes it all back
+      - name: Install scripts
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          architecture=$(uname -m | sed 's/arm64/aarch64/')
+          if [ "$RUNNER_OS" = macOS ]; then target=$architecture-apple-darwin; else target=$architecture-unknown-linux-musl; fi
+          python3 .github/scripts/releases-here.py target/release/xkit "$target" "$RUNNER_TEMP/releases"
+          (cd "$RUNNER_TEMP" && python3 -m http.server 8765 --bind 127.0.0.1 > /dev/null 2>&1 &)
+          sleep 2
+          home="$RUNNER_TEMP/home"
+          mkdir -p "$home"
+          run() { env -i HOME="$home" SHELL=/bin/bash PATH=/usr/bin:/bin XKIT_HOME="$RUNNER_TEMP/xkit-home" XKIT_RELEASES=http://127.0.0.1:8765/releases "$@"; }
+          run sh install/install.sh
+          env -i HOME="$home" PATH=/usr/bin:/bin bash -lc 'xkit --version' | grep -F "xkit "
+          run "$home/.local/bin/xkit" self update --check | grep -F "is the newest release"
+          run "$home/.local/bin/xkit" self uninstall
+          test ! -e "$home/.local/bin/xkit"
+          ! grep -s "xkit self install" "$home/.profile" "$home/.bashrc"
+
+      - name: Install scripts
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python .github/scripts/releases-here.py target/release/xkit.exe x86_64-pc-windows-msvc "$env:RUNNER_TEMP/releases"
+          $server = Start-Process python -ArgumentList '-m', 'http.server', '8765', '--bind', '127.0.0.1' -WorkingDirectory $env:RUNNER_TEMP -PassThru
+          Start-Sleep -Seconds 2
+          $env:XKIT_RELEASES = 'http://127.0.0.1:8765/releases'
+          $env:XKIT_HOME = "$env:RUNNER_TEMP\xkit-home"
+          # Windows PowerShell 5.1, which every Windows has
+          powershell -NoProfile -ExecutionPolicy Bypass -File install/install.ps1
+          if ($LASTEXITCODE -ne 0) { throw "install.ps1 failed" }
+          $directory = "$env:USERPROFILE\.local\bin"
+          & "$directory\xkit.exe" --version
+          if ([Environment]::GetEnvironmentVariable('Path', 'User') -notlike "*$directory*") { throw "the Path of the user lacks $directory" }
+          & "$directory\xkit.exe" self update --check
+          & "$directory\xkit.exe" self uninstall
+          if ($LASTEXITCODE -ne 0) { throw "self uninstall failed" }
+          Start-Sleep -Seconds 3
+          if (Test-Path "$directory\xkit.exe") { throw "$directory\xkit.exe is still there" }
+          if ([Environment]::GetEnvironmentVariable('Path', 'User') -like "*$directory*") { throw "the Path of the user still has $directory" }
+          Stop-Process -Id $server.Id
+
   # a Linux with nothing installed, not even CA certificates: xkit downloads the JDK and the
   # libraries itself and builds a Java program, like the release for Linux it is built for musl
   bare-linux:
