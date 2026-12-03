@@ -419,7 +419,10 @@ mod tests {
 
     #[test]
     fn the_directory_comes_from_the_option_then_the_environment() {
-        assert_eq!(install_directory(Some(Path::new("/opt/bin"))).unwrap(), PathBuf::from("/opt/bin"));
+        // absolute on every system: /opt/bin is not on Windows, there it lies on the drive of the current directory
+        let absolute = std::env::temp_dir().join("bin");
+        assert_eq!(install_directory(Some(&absolute)).unwrap(), absolute);
+        assert_eq!(install_directory(Some(Path::new("bin"))).unwrap(), std::env::current_dir().unwrap().join("bin"));
         assert!(install_directory(None).unwrap().is_absolute());
     }
 
