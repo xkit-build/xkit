@@ -1,6 +1,7 @@
 mod bundle;
 mod command;
 mod common;
+mod installation;
 mod jvm;
 mod language;
 mod native;
@@ -37,6 +38,7 @@ const COMMANDS: &[(&str, &str)] = &[
     ("clean", "clean [<script>] | clean --cache"),
     ("config", "config [<setting> [<value>]] | config --unset <setting>"),
     ("plugins", "plugins"),
+    ("self", "self install [--dir <dir>] [--no-modify-path] [--force] | self update [--version <version>] [--check] | self uninstall [--all]"),
 ];
 
 /// What take_build_options takes before the commands get their arguments
@@ -111,6 +113,8 @@ enum Command {
     },
     /// lists the plugins of the official list
     Plugins,
+    /// installs, updates or removes xkit itself
+    Installation(installation::SelfCommand),
 }
 
 /// Every command, then the options of those that build
@@ -219,6 +223,7 @@ fn parse_args(args: &[String]) -> Result<Command, String> {
         "add" => return parse_add(&arguments),
         "install" => return parse_install(&arguments),
         "config" => return parse_config(&arguments),
+        "self" => return parse_self(&arguments),
         "plugins" => {
             return match arguments.rest {
                 [] => Ok(Command::Plugins),
@@ -376,6 +381,58 @@ fn parse_config(arguments: &CommandArguments) -> Result<Command, String> {
     return Ok(Command::Config { setting, value, unset });
 }
 
+/// self install, self update and self uninstall with their options
+fn parse_self(arguments: &CommandArguments) -> Result<Command, String> {
+    let Some((action, rest)) = arguments.rest.split_first() else {
+        return Err(arguments.wrong("self takes install, update or uninstall".to_string()));
+    };
+
+    let flags: &[&str] = match action.as_str() {
+        "install" => &["--no-modify-path", "--force"],
+        "update" => &["--check"],
+        "uninstall" => &["--all"],
+        _ => return Err(arguments.wrong(format!("self takes install, update or uninstall, not {action}"))),
+    };
+    let with_value: &[&str] = match action.as_str() {
+        "install" => &["--dir"],
+        "update" => &["--version"],
+        _ => &[],
+    };
+
+    let mut values = std::collections::BTreeMap::new();
+    let mut rest = rest.to_vec();
+    for option in with_value {
+        let (value, remaining) = take_option(&rest, option).map_err(|error| arguments.wrong(error))?;
+        values.insert(*option, value);
+        rest = remaining;
+    }
+
+    let has = |flag: &str| rest.iter().any(|arg| arg == flag);
+    let unknown = rest.iter().find(|arg| !flags.contains(&arg.as_str()));
+    if let Some(unknown) = unknown {
+        let known = [flags, with_value].concat();
+        return Err(arguments.wrong(match unknown.starts_with('-') {
+            true => format!("self {action} has no option {unknown}{}", suggestion(unknown, &known)),
+            false => format!("self {action} takes no {unknown}"),
+        }));
+    }
+
+    let command = match action.as_str() {
+        "install" => installation::SelfCommand::Install {
+            directory: values.remove("--dir").flatten().map(PathBuf::from),
+            modify_path: !has("--no-modify-path"),
+            force: has("--force"),
+        },
+        "update" => installation::SelfCommand::Update {
+            version: values.remove("--version").flatten(),
+            check: has("--check"),
+        },
+        _ => installation::SelfCommand::Uninstall { all: has("--all") },
+    };
+
+    return Ok(Command::Installation(command));
+}
+
 /// ", did you mean build?" for biuld: the known word the fewest edits away, none when all are too far
 fn suggestion(word: &str, known: &[&str]) -> String {
     // Levenshtein, a row of the table at a time
@@ -520,6 +577,10 @@ fn help() -> String {
           {}
   plugins lists the official plugins with their templates: use <name> in a script loads
           one, new <name> <path> starts a project from its template
+  self    install puts xkit into ~/.local/bin or --dir and that on the PATH; update
+          replaces it with the newest release, or the one --version names, --check only
+          looks; uninstall removes it and its lines in the profiles, --all also the
+          downloads and the settings
 
 The script is {DEFAULT_SCRIPT} in the current directory unless one is given, see README.md.
 xkit --version shows the version.",
@@ -697,6 +758,11 @@ fn main() {
 
             return;
         }
+        Command::Installation(command) => {
+            exit_on_error(installation::run(command));
+
+            return;
+        }
         Command::Build { script } => BuildRequest {
             targets: options.targets.clone(),
             ..BuildRequest::of(script)
@@ -738,6 +804,10 @@ fn main() {
 
 /// Whether the command takes the build options it was given
 fn options_fit(command: &Command, options: &BuildOptions) -> Result<(), String> {
+    if matches!(command, Command::Installation(_)) && *options != BuildOptions::default() {
+        return Err("self takes none of --jobs, --refresh, --release and --target".to_string());
+    }
+
     // tests run against debug builds, like with the Android Gradle plugin
     if options.release && !matches!(command, Command::Build { .. } | Command::Run { .. }) {
         return Err("--release only goes with build and run, tests run against debug builds".to_string());
@@ -1228,6 +1298,39 @@ mod tests {
             .map(|arg| arg.to_string())
             .collect();
         return parse_args(&args);
+    }
+
+    #[test]
+    fn self_installs_updates_and_uninstalls_xkit() {
+        use installation::SelfCommand;
+
+        assert_eq!(
+            parse(&["self", "install"]),
+            Ok(Command::Installation(SelfCommand::Install { directory: None, modify_path: true, force: false }))
+        );
+        assert_eq!(
+            parse(&["self", "install", "--dir", "/opt/bin", "--no-modify-path", "--force"]),
+            Ok(Command::Installation(SelfCommand::Install {
+                directory: Some(PathBuf::from("/opt/bin")),
+                modify_path: false,
+                force: true,
+            }))
+        );
+        assert_eq!(
+            parse(&["self", "update", "--version", "0.2.0"]),
+            Ok(Command::Installation(SelfCommand::Update { version: Some("0.2.0".to_string()), check: false }))
+        );
+        assert_eq!(parse(&["self", "update", "--check"]), Ok(Command::Installation(SelfCommand::Update { version: None, check: true })));
+        assert_eq!(parse(&["self", "uninstall", "--all"]), Ok(Command::Installation(SelfCommand::Uninstall { all: true })));
+
+        assert!(parse(&["self"]).unwrap_err().starts_with("self takes install, update or uninstall\nusage: xkit self install"));
+        assert!(parse(&["self", "upgrade"]).unwrap_err().starts_with("self takes install, update or uninstall, not upgrade"));
+        assert!(parse(&["self", "update", "--chek"]).unwrap_err().starts_with("self update has no option --chek, did you mean --check?"));
+        assert!(parse(&["self", "install", "--dir"]).unwrap_err().starts_with("--dir needs a value"));
+        assert!(parse(&["self", "uninstall", "now"]).unwrap_err().starts_with("self uninstall takes no now"));
+
+        let options = BuildOptions { refresh: true, ..BuildOptions::default() };
+        assert!(options_fit(&parse(&["self", "update"]).unwrap(), &options).is_err());
     }
 
     #[test]

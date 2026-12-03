@@ -17,6 +17,7 @@ lzma-rust2 = { version = "0.24.0", default-features = false, features = ["optimi
 object = { version = "0.40.0", default-features = false, features = ["read_core", "coff", "std"] }
 quick-xml = { version = "0.42.0", features = ["serialize", "overlapped-lists"] }
 regex-lite = "0.1.9"
+self-replace = "1.5.0"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["preserve_order"] }
 sha1 = "0.11.0"
