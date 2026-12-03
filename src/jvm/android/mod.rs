@@ -44,6 +44,7 @@ pub const DEFAULT_BUILD_TOOLS: &str = "36.1.0";
 /// what new Android Studio projects run their instrumented tests with
 const DEFAULT_TEST_RUNNER: &str = "androidx.test.runner.AndroidJUnitRunner";
 /// added to the instrumented tests when they use the default runner without naming it
+// renovate: datasource=maven depName=androidx.test:runner registryUrl=https://dl.google.com/dl/android/maven2/
 const DEFAULT_TEST_RUNNER_LIBRARY: &str = "androidx.test:runner:1.6.2";
 /// R.txt of a library module, what apps write its R class from
 const LIBRARY_SYMBOL_FILE: &str = "intermediates/R.txt";

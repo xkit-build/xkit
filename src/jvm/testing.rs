@@ -21,6 +21,7 @@ use super::module::{
 
 /// The resources of the tests, next to their sources
 pub const TEST_RESOURCES_DIR: &str = "src/test/resources";
+// renovate: datasource=maven depName=org.junit:junit-bom
 const DEFAULT_JUNIT_VERSION: &str = "5.14.4";
 const CONSOLE_LAUNCHER_MAIN_CLASS: &str = "org.junit.platform.console.ConsoleLauncher";
 

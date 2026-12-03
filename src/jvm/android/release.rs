@@ -11,6 +11,7 @@ use crate::language::runtime::Arguments;
 
 use super::build::{AndroidBuild, DesugaredLibrary, Signature, unique};
 
+// renovate: datasource=maven depName=com.android.tools.build:bundletool registryUrl=https://dl.google.com/dl/android/maven2/
 const BUNDLETOOL_VERSION: &str = "1.18.3";
 const BUNDLETOOL_MAIN_CLASS: &str = "com.android.tools.build.bundletool.BundleToolMain";
 

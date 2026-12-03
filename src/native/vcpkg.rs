@@ -10,6 +10,7 @@ use crate::common::target::{Architecture, OperatingSystem};
 
 use super::toolchain::{Kind, Ndk, Toolchain, write_executable};
 
+// renovate: datasource=github-tags depName=microsoft/vcpkg
 const VCPKG_RELEASE: &str = "2026.10.16";
 
 /// vcpkg checks its .pc files with pkg-config and fixes the RPATHs of Linux programs with patchelf,

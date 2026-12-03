@@ -103,8 +103,10 @@ const MAVEN_CENTRAL: &[&str] = &["maven_central()"];
 const GOOGLE_AND_MAVEN_CENTRAL: &[&str] = &["google()", "maven_central()"];
 
 /// The versions of the Compose libraries that go together
+// renovate: datasource=maven depName=androidx.compose:compose-bom registryUrl=https://dl.google.com/dl/android/maven2/
 const COMPOSE_BOM: &str = r#"platform("androidx.compose:compose-bom:2026.09.00")"#;
 /// setContent for the activity
+// renovate: datasource=maven depName=androidx.activity:activity-compose registryUrl=https://dl.google.com/dl/android/maven2/
 const ACTIVITY_COMPOSE: &str = r#""androidx.activity:activity-compose:1.13.0""#;
 const COMPOSE_LIBRARIES: &[&str] = &[
     r#""androidx.compose.material3:material3""#,

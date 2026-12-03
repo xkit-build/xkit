@@ -15,6 +15,7 @@ use crate::language::runtime::Arguments;
 use super::maven::{self, DependencyResolver, MavenCoordinate};
 use super::module::{Dependencies, ModuleBuildInputs};
 
+// renovate: datasource=maven depName=com.google.devtools.ksp:symbol-processing-aa-embeddable
 pub const DEFAULT_KSP_VERSION: &str = "2.3.12";
 const KSP_MAIN_CLASS: &str = "com.google.devtools.ksp.cmdline.KSPJvmMain";
 /// KSP splits its lists at File.pathSeparatorChar. Its JVM gets one that is in no

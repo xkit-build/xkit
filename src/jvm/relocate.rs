@@ -7,8 +7,10 @@ use crate::common::system;
 use super::maven::{DependencyResolver, MavenCoordinate, TargetPlatform};
 use super::module::{ModuleBuildInputs, compile_java};
 
+// renovate: datasource=maven depName=me.lucko:jar-relocator
 const JAR_RELOCATOR_VERSION: &str = "1.7";
 /// jar-relocator brings ASM 9.2, which cannot read class files of newer Java versions
+// renovate: datasource=maven depName=org.ow2.asm:asm
 const ASM_VERSION: &str = "9.11.1";
 
 /// jar-relocator has no command line

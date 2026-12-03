@@ -1,0 +1,114 @@
+// Renovate looks for newer versions of what xkit pins and opens a pull request for each. It never merges: the
+// history of this repository is made by hand.
+//
+// A pin in a Rust file gets a comment right above its constant, with the source to look in:
+//
+//   // renovate: datasource=maven depName=org.jetbrains.kotlin:kotlin-compiler-embeddable
+//   pub const DEFAULT_KOTLIN_VERSION: &str = "2.4.21";
+//
+// The version is the text behind the last '"' or ':' of the constant's line that starts with a digit, so Maven
+// coordinates like "androidx.test:runner:1.6.2" work too. A Maven artifact of Google adds
+// registryUrl=https://dl.google.com/dl/android/maven2/ to the comment.
+//
+// Not pinned this way, because no source lists them: the Android SDK packages (build-tools, NDK, the CMake of the
+// SDK, compileSdk) and the default JDK. They stay decisions by hand.
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["config:recommended"],
+
+  // once a week, so the updates come together
+  timezone: "Europe/Berlin",
+  schedule: ["* 0-5 * * 1"],
+
+  automerge: false,
+
+  // like the other commits: chore: update dependency zig to v0.17.1
+  semanticCommits: "disabled",
+  commitMessagePrefix: "chore:",
+  commitMessageAction: "update",
+
+  customManagers: [
+    {
+      customType: "regex",
+      description: "versions of Rust constants with a renovate comment",
+      managerFilePatterns: ["/^src/.+\\.rs$/"],
+      matchStrings: [
+        "// renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: registryUrl=(?<registryUrl>\\S+))?\\n[^\\n]*?[\":](?<currentValue>[0-9][^\":\\n]*)\"",
+      ],
+    },
+  ],
+
+  customDatasources: {
+    // the releases of ziglang.org, where xkit downloads zig from; the GitHub repository stopped at 0.15.2
+    zig: {
+      defaultRegistryUrlTemplate: "https://ziglang.org/download/index.json",
+      transformTemplates: ['{"releases": [$keys($)[$ != "master"].{"version": $}]}'],
+    },
+  },
+
+  packageRules: [
+    {
+      description: "pins of xkit change what every build runs: the regressions decide",
+      matchManagers: ["custom.regex"],
+      prBodyNotes: [
+        "Before merging, run the regressions for this branch: `gh workflow run regressions.yml -R xkit-build/regressions -f ref={{{branchName}}}`",
+      ],
+    },
+    {
+      description: "Kotlin and KSP are tested together",
+      matchDepNames: [
+        "org.jetbrains.kotlin:kotlin-compiler-embeddable",
+        "com.google.devtools.ksp:symbol-processing-aa-embeddable",
+      ],
+      groupName: "kotlin",
+    },
+    {
+      description: "jar-relocator brings an old ASM, the newer one reads the class files of newer JDKs",
+      matchDepNames: ["me.lucko:jar-relocator", "org.ow2.asm:asm"],
+      groupName: "relocation",
+    },
+    {
+      description: "the libraries of the Compose template of new",
+      matchDepNames: ["androidx.compose:compose-bom", "androidx.activity:activity-compose"],
+      groupName: "compose template",
+    },
+    {
+      description: "the default stays the last JUnit 5: it runs on every JDK from 8 on and keeps the vintage engine for JUnit 4",
+      matchDepNames: ["org.junit:junit-bom"],
+      allowedVersions: "/^5\\./",
+    },
+    {
+      description: "micromamba tags its releases <version>-<build>",
+      matchDepNames: ["mamba-org/micromamba-releases"],
+      versioning: "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-(?<build>\\d+)$",
+    },
+    {
+      description: "the version alone is not enough: a pull request only when ticked on the Dependency Dashboard",
+      matchDepNames: ["conda-forge/gxx_impl_linux-64", "mamba-org/micromamba-releases"],
+      dependencyDashboardApproval: true,
+    },
+    {
+      matchDepNames: ["conda-forge/gxx_impl_linux-64"],
+      prBodyNotes: [
+        "A new GCC needs more than GCC_VERSION in src/native/gcc.rs: SOURCES and SOURCES_SHA256, the Darwin patch of Homebrew (DARWIN_PATCH and DARWIN_PATCH_SHA256) and src/native/gcc-packages.json listed again with micromamba for every machine.",
+      ],
+    },
+    {
+      matchDepNames: ["mamba-org/micromamba-releases"],
+      prBodyNotes: [
+        "A new micromamba needs the SHA-256 of each asset in MICROMAMBA of src/native/gcc.rs, from the release.",
+      ],
+    },
+    {
+      description: "crates without breaking changes in one pull request",
+      matchManagers: ["cargo"],
+      matchUpdateTypes: ["minor", "patch"],
+      groupName: "rust crates",
+    },
+    {
+      description: "actions of the workflows in one pull request",
+      matchManagers: ["github-actions"],
+      groupName: "github actions",
+    },
+  ],
+}

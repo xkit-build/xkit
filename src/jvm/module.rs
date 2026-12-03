@@ -23,6 +23,7 @@ use super::maven::{
 use super::resources::JavaResources;
 use super::{JvmLaunch, JvmOutput};
 
+// renovate: datasource=maven depName=org.jetbrains.kotlin:kotlin-compiler-embeddable
 pub const DEFAULT_KOTLIN_VERSION: &str = "2.4.21";
 
 const KOTLIN_COMPILER_MAIN_CLASS: &str = "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler";

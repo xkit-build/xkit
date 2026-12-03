@@ -9,6 +9,7 @@ use crate::common::system::{self, HostArchitecture, HostOperatingSystem};
 use crate::common::target::{Architecture, OperatingSystem, Target};
 use crate::language::runtime::AndroidSettings;
 
+// renovate: datasource=custom.zig depName=zig
 pub const ZIG_VERSION: &str = "0.17.0";
 
 /// What --version of each compiler said, asked once per build

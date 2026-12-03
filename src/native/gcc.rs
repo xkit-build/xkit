@@ -10,6 +10,7 @@ use std::process::{Command, Stdio};
 use crate::common::system::{self, HostArchitecture, HostOperatingSystem};
 
 /// The GCC of toolchain = "gcc": a newer xkit may bring a newer one
+// renovate: datasource=conda depName=conda-forge/gxx_impl_linux-64
 pub const GCC_VERSION: &str = "16.2.0";
 
 /// gcc-16, g++-16 and gcc-ar-16 are named for it
@@ -30,6 +31,7 @@ const PACKAGES: &str = include_str!("gcc-packages.json");
 
 /// micromamba of github.com/mamba-org/micromamba-releases, for the machines conda-forge has GCC for: the asset and
 /// the SHA-256 the release gives
+// renovate: datasource=github-releases depName=mamba-org/micromamba-releases
 const MICROMAMBA_VERSION: &str = "2.10.0-0";
 const MICROMAMBA: &[(&str, &str, &str)] = &[
     ("linux-64", "micromamba-linux-64", "701f39c06f8e6a670a0e186c8479b9e5c0502a2f0cda6cef65d83bdd2875e8bd"),
