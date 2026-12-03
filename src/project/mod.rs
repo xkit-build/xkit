@@ -77,6 +77,10 @@ pub const SETTINGS: &[(&str, &str)] = &[
         REMEMBER_DOMAIN,
         "never: new and add do not offer to remember the domain they asked for",
     ),
+    (
+        crate::installation::UPDATE_CHECK,
+        "never: no line about a newer release of xkit, which is looked up once a day otherwise",
+    ),
 ];
 
 const DOMAIN: &str = "domain";
@@ -639,6 +643,10 @@ pub fn checked_setting(name: &str, value: &str) -> Result<String, String> {
         name if name.starts_with(LICENSE) && value == ACCEPTED => return Ok(value.to_string()),
         name if name.starts_with(LICENSE) => return Err(format!("{name} can only be {ACCEPTED}, unset it to be asked again")),
         REMEMBER_DOMAIN if value == "never" => return Ok(value.to_string()),
+        crate::installation::UPDATE_CHECK if value == "never" => return Ok(value.to_string()),
+        crate::installation::UPDATE_CHECK => {
+            return Err(format!("{} can only be never, unset it to hear of newer releases again", crate::installation::UPDATE_CHECK));
+        }
         REMEMBER_DOMAIN => {
             return Err(format!(
                 "{REMEMBER_DOMAIN} can only be never, unset it to be offered again"

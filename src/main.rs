@@ -621,6 +621,13 @@ fn main() {
         common::refresh::refresh();
     }
 
+    // a line about a newer release, looked up once a day, not with what is about xkit itself
+    if !matches!(command, Command::Installation(_) | Command::Version | Command::Help { .. })
+        && let Ok(binary) = std::env::current_exe()
+    {
+        installation::check_for_newer_release(&binary);
+    }
+
     let request = match &command {
         Command::Help { command: None } => {
             println!("{}\n{}", usage(), help());

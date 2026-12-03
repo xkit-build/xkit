@@ -2,6 +2,7 @@
 // with that of the newest release, uninstall takes both back. The releases of github.com/xkit-build/xkit each have a
 // manifest.json with the archive of every target and its SHA-256. A copy of a package manager is updated by that.
 mod manifest;
+mod notice;
 mod path;
 
 use std::fs;
@@ -10,6 +11,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 pub use manifest::Manifest;
+pub use notice::{UPDATE_CHECK, check as check_for_newer_release};
 
 use crate::common::system;
 
@@ -266,6 +268,7 @@ fn update(version: Option<&str>, check: bool) -> Result<(), String> {
     let releases = releases();
     let manifest = Manifest::fetch(&releases, version)?;
     let newer = manifest::is_newer(&manifest.version, current);
+    notice::LastCheck::note(&manifest.version);
 
     if check {
         match newer {
