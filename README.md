@@ -28,12 +28,21 @@ xkit downloads what a build needs by itself: the JDK, the compilers, the librari
 
 # Installation
 
-Every [release](https://github.com/xkit-build/xkit/releases) has xkit for Linux, macOS and Windows, with their SHA-256 checksums in `SHA256SUMS`. Unpack the archive for your system and put `xkit` into a directory on your `PATH`:
+On Linux and macOS:
 
 ```bash
-curl -L https://github.com/xkit-build/xkit/releases/latest/download/xkit-aarch64-apple-darwin.tar.gz | tar xz
-mv xkit-aarch64-apple-darwin/xkit ~/.local/bin/
+curl -fsSL https://xkit.build/install.sh | sh
 ```
+
+On Windows, in PowerShell:
+
+```powershell
+irm https://xkit.build/install.ps1 | iex
+```
+
+The script downloads the newest [release](https://github.com/xkit-build/xkit/releases) for your system, checks it against the `SHA256SUMS` of the release and runs `xkit self install`, which puts `xkit` into `~/.local/bin` and that on your `PATH`. `xkit self update` brings the newest release, `xkit self uninstall` removes it again, see [commands.md](docs/commands.md#self).
+
+Without the script, unpack the archive for your system from a release and put `xkit` into a directory on your `PATH`:
 
 | System               | Archive                                  |
 |----------------------|------------------------------------------|
