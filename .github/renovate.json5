@@ -99,10 +99,20 @@
         "A new micromamba needs the SHA-256 of each asset in MICROMAMBA of src/native/gcc.rs, from the release.",
       ],
     },
+    // Cargo counts 0.x to 0.y as a breaking change, Renovate counts it as minor: such a step gets a pull request of
+    // its own, so a crate that needs code changes does not hold back the others.
     {
-      description: "crates without breaking changes in one pull request",
+      description: "crates without breaking changes in one pull request: from 1.0 on minor and patch",
       matchManagers: ["cargo"],
+      matchCurrentVersion: "!/^0\\./",
       matchUpdateTypes: ["minor", "patch"],
+      groupName: "rust crates",
+    },
+    {
+      description: "crates without breaking changes in one pull request: below 1.0 only patch",
+      matchManagers: ["cargo"],
+      matchCurrentVersion: "/^0\\./",
+      matchUpdateTypes: ["patch"],
       groupName: "rust crates",
     },
     {
